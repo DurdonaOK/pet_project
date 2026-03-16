@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Living Eighth Book ⚡</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#04030c;--gold:#d4a847;--gold2:#f0cc70;--gold3:#fff3c0;
+  --purple:#7b2de8;--purple2:#b06aff;--parch:#f5e8c0;--parchDark:#c8a860;
+  --ink:#1a0a00;--red:#c0392b;--green:#27ae60;--blue:#2980b9;
+  --glow:rgba(212,168,71,0.6);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);cursor:none;}
+
+/* ===== CUSTOM CURSOR ===== */
+#cursor{position:fixed;width:20px;height:20px;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.1s;}
+#cursor::before{content:'⚡';font-size:16px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 6px var(--gold));}
+#cursor-trail{position:fixed;pointer-events:none;z-index:9998;}
+
+/* ===== CANVAS LAYERS ===== */
+#canvas-bg,#canvas-particles,#canvas-spells{
+  position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;
+}
+#canvas-bg{z-index:0;}
+#canvas-particles{z-index:1;}
+#canvas-spells{z-index:2;}
+
+/* ===== AURORA ===== */
+#aurora{
+  position:fixed;top:0;left:0;width:100%;height:60%;
+  pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 40% at 20% -10%,rgba(123,45,232,0.25),transparent),
+    radial-gradient(ellipse 60% 30% at 80% -5%,rgba(0,180,150,0.15),transparent),
+    radial-gradient(ellipse 50% 25% at 50% 5%,rgba(212,168,71,0.1),transparent);
+  animation:auroraShift 8s ease-in-out infinite alternate;
+}
+@keyframes auroraShift{
+  0%{transform:scaleX(1) skewX(0deg);filter:hue-rotate(0deg);}
+  33%{transform:scaleX(1.1) skewX(3deg);filter:hue-rotate(30deg);}
+  66%{transform:scaleX(0.95) skewX(-2deg);filter:hue-rotate(-20deg);}
+  100%{transform:scaleX(1.05) skewX(1deg);filter:hue-rotate(15deg);}
+}
+
+/* ===== HOGWARTS SILHOUETTE ===== */
+#castle{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:1400px;
+  height:45vh;pointer-events:none;z-index:2;
+  opacity:0.18;
+  animation:castleFloat 12s ease-in-out infinite alternate;
+}
+@keyframes castleFloat{
+  0%{transform:translateX(-50%) translateY(0px);}
+  100%{transform:translateX(-50%) translateY(-12px);}
+}
+
+/* ===== APP CONTAINER ===== */
+#app{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  z-index:10;overflow:hidden;
+}
+
+/* ===== SCREENS ===== */
+.screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transition:opacity 0.8s ease;
+  overflow-y:auto;
+}
+.screen.active{opacity:1;pointer-events:all;}
+.screen.exit{opacity:0;pointer-events:none;}
+
+/* ===== SCROLLBAR ===== */
+.screen::-webkit-scrollbar{width:4px;}
+.screen::-webkit-scrollbar-track{background:transparent;}
+.screen::-webkit-scrollbar-thumb{background:var(--gold);opacity:0.3;}
+
+/* ===== NAV ===== */
+.nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1.5rem;
+  background:rgba(4,3,12,0.85);backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(212,168,71,0.2);
+  flex-wrap:wrap;
+}
+.nav-logo{
+  font-family:'Cinzel Decorative',cursive;
+  color:var(--gold2);font-size:0.8rem;letter-spacing:0.1em;
+  text-shadow:0 0 20px var(--gold);flex:1;
+  animation:logoGlow 3s ease-in-out infinite alternate;
+}
+@keyframes logoGlow{
+  0%{text-shadow:0 0 10px var(--gold);}
+  100%{text-shadow:0 0 25px var(--gold),0 0 50px rgba(212,168,71,0.4);}
+}
+.nav-btn{
+  background:transparent;border:1px solid rgba(212,168,71,0.3);
+  color:rgba(212,168,71,0.7);font-family:'Cinzel',serif;
+  font-size:0.65rem;letter-spacing:0.15em;padding:0.4rem 0.9rem;
+  cursor:none;transition:all 0.3s;text-transform:uppercase;
+  position:relative;overflow:hidden;
+}
+.nav-btn::after{
+  content:'';position:absolute;top:50%;left:50%;
+  width:0;height:0;background:rgba(212,168,71,0.15);
+  border-radius:50%;transform:translate(-50%,-50%);
+  transition:width 0.4s,height 0.4s;
+}
+.nav-btn:hover::after,.nav-btn.active::after{width:200px;height:200px;}
+.nav-btn:hover,.nav-btn.active{
+  border-color:var(--gold);color:var(--gold2);
+  box-shadow:0 0 15px rgba(212,168,71,0.3);
+}
+
+/* ===== HOME ===== */
+#home{
+  align-items:center;justify-content:center;
+  text-align:center;padding:2rem 1rem;
+}
+.home-inner{position:relative;z-index:5;}
+
+.magic-circle{
+  width:160px;height:160px;
+  margin:0 auto 2rem;position:relative;
+}
+.mc-ring{
+  position:absolute;top:50%;left:50%;
+  border:1px solid;border-radius:50%;
+  transform:translate(-50%,-50%);
+}
+.mc-ring:nth-child(1){width:100%;height:100%;border-color:rgba(212,168,71,0.8);animation:spin 8s linear infinite;}
+.mc-ring:nth-child(2){width:80%;height:80%;border-color:rgba(176,106,255,0.6);animation:spin 5s linear infinite reverse;}
+.mc-ring:nth-child(3){width:60%;height:60%;border-color:rgba(212,168,71,0.4);animation:spin 12s linear infinite;}
+.mc-core{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:50px;height:50px;
+  background:radial-gradient(circle,rgba(212,168,71,0.9),rgba(123,45,232,0.6));
+  border-radius:50%;
+  box-shadow:0 0 30px var(--gold),0 0 60px rgba(123,45,232,0.4);
+  animation:corePulse 2s ease-in-out infinite;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;
+}
+@keyframes spin{from{transform:translate(-50%,-50%) rotate(0deg);}to{transform:translate(-50%,-50%) rotate(360deg);}}
+@keyframes corePulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 30px var(--gold);}
+  50%{transform:translate(-50%,-50%) scale(1.1);box-shadow:0 0 50px var(--gold),0 0 80px rgba(123,45,232,0.5);}
+}
+
+.runes{
+  position:absolute;top:50%;left:50%;
+  width:100%;height:100%;transform:translate(-50%,-50%);
+  animation:spin 20s linear infinite;
+}
+.rune{
+  position:absolute;font-size:0.7rem;color:rgba(212,168,71,0.5);
+  animation:runeGlow 3s ease-in-out infinite;
+}
+@keyframes runeGlow{0%,100%{opacity:0.3;}50%{opacity:1;}}
+
+h1.hero-title{
+  font-family:'Cinzel Decorative',cursive;
+  font-size:clamp(1.6rem,4.5vw,3.2rem);
+  color:var(--gold2);
+  line-height:1.2;
+  margin-bottom:0.75rem;
+  text-shadow:0 0 40px rgba(212,168,71,0.6);
+  animation:titleReveal 1.5s ease forwards;
+}
+@keyframes titleReveal{
+  from{opacity:0;transform:translateY(30px) scale(0.95);}
+  to{opacity:1;transform:none;}
+}
+.hero-sub{
+  font-family:'Cinzel',serif;
+  font-size:0.75rem;letter-spacing:0.3em;color:var(--gold);
+  text-transform:uppercase;margin-bottom:1.5rem;
+  animation:titleReveal 1.5s 0.3s ease both;
+}
+.hero-desc{
+  font-family:'EB Garamond',serif;
+  font-style:italic;font-size:1.1rem;
+  color:rgba(212,168,71,0.7);
+  max-width:440px;line-height:1.8;margin:0 auto 2.5rem;
+  animation:titleReveal 1.5s 0.5s ease both;
+}
+
+.btn-magic{
+  position:relative;
+  background:linear-gradient(135deg,rgba(212,168,71,0.15),rgba(123,45,232,0.15));
+  border:1px solid var(--gold);
+  color:var(--gold2);font-family:'Cinzel',serif;
+  font-size:0.85rem;letter-spacing:0.2em;
+  padding:1rem 3rem;cursor:none;
+  text-transform:uppercase;
+  overflow:hidden;
+  transition:all 0.4s;
+  animation:titleReveal 1.5s 0.7s ease both;
+}
+.btn-magic::before{
+  content:'';position:absolute;top:-2px;left:-100%;
+  width:100%;height:calc(100% + 4px);
+  background:linear-gradient(90deg,transparent,rgba(212,168,71,0.4),transparent);
+  animation:shimmer 3s ease-in-out infinite;
+}
+@keyframes shimmer{0%{left:-100%;}50%,100%{left:200%;}}
+.btn-magic:hover{
+  background:linear-gradient(135deg,rgba(212,168,71,0.3),rgba(123,45,232,0.3));
+  box-shadow:0 0 30px rgba(212,168,71,0.4),0 0 60px rgba(123,45,232,0.2);
+  transform:translateY(-2px);
+}
+.btn-magic:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+.floating-items{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;overflow:hidden;
+}
+.float-item{
+  position:absolute;font-size:1.5rem;
+  animation:floatRandom linear infinite;
+  opacity:0.15;
+  filter:drop-shadow(0 0 8px var(--gold));
+}
+@keyframes floatRandom{
+  0%{transform:translateY(100vh) rotate(0deg);opacity:0;}
+  10%{opacity:0.2;}
+  90%{opacity:0.2;}
+  100%{transform:translateY(-10vh) rotate(720deg);opacity:0;}
+}
+
+.stats-row{
+  display:flex;gap:1.5rem;justify-content:center;
+  margin-top:2rem;flex-wrap:wrap;
+  animation:titleReveal 1.5s 0.9s ease both;
+}
+.stat{
+  text-align:center;
+  border:1px solid rgba(212,168,71,0.2);
+  padding:0.75rem 1.2rem;
+  background:rgba(212,168,71,0.05);
+  backdrop-filter:blur(10px);
+  position:relative;overflow:hidden;
+}
+.stat::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent,rgba(212,168,71,0.05));
+  animation:statShine 4s ease-in-out infinite;
+}
+@keyframes statShine{0%,100%{opacity:0;}50%{opacity:1;}}
+.stat-n{font-family:'Cinzel Decorative',cursive;font-size:1.8rem;color:var(--gold2);}
+.stat-l{font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.15em;color:var(--gold);text-transform:uppercase;margin-top:0.25rem;}
+
+/* ===== UPLOAD ===== */
+.upload-inner{
+  max-width:680px;margin:0 auto;width:100%;
+  padding:2rem 1.5rem;
+}
+.screen-title{
+  font-family:'Cinzel Decorative',cursive;
+  font-size:clamp(1.1rem,2.5vw,1.6rem);
+  color:var(--gold2);text-align:center;
+  margin-bottom:0.5rem;
+  text-shadow:0 0 20px rgba(212,168,71,0.5);
+}
+.screen-sub{
+  font-family:'EB Garamond',serif;
+  font-style:italic;color:rgba(212,168,71,0.6);
+  text-align:center;margin-bottom:2rem;font-size:1rem;
+}
+
+.drop-zone{
+  border:2px dashed rgba(212,168,71,0.3);
+  background:rgba(212,168,71,0.03);
+  padding:3rem 1.5rem;text-align:center;
+  cursor:none;transition:all 0.4s;
+  position:relative;overflow:hidden;
+  margin-bottom:1.5rem;
+}
+.drop-zone::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(45deg,transparent 40%,rgba(212,168,71,0.05) 50%,transparent 60%);
+  animation:scanLine 3s linear infinite;
+}
+@keyframes scanLine{0%{transform:translateX(-100%);}100%{transform:translateX(200%);}}
+.drop-zone:hover{
+  border-color:var(--gold);background:rgba(212,168,71,0.07);
+  box-shadow:0 0 40px rgba(212,168,71,0.15),inset 0 0 40px rgba(212,168,71,0.05);
+}
+.drop-zone.drag-over{
+  border-color:var(--gold2);background:rgba(212,168,71,0.12);
+  box-shadow:0 0 60px rgba(212,168,71,0.3);
+}
+.drop-icon{font-size:3rem;margin-bottom:1rem;animation:iconBob 2s ease-in-out infinite;}
+@keyframes iconBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.drop-text{font-family:'Cinzel',serif;font-size:0.85rem;color:rgba(212,168,71,0.7);letter-spacing:0.1em;}
+.drop-text span{color:var(--gold2);text-decoration:underline;}
+
+.preview-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));
+  gap:0.75rem;margin-bottom:1.5rem;
+}
+.prev-wrap{position:relative;aspect-ratio:1;overflow:hidden;}
+.prev-wrap img{width:100%;height:100%;object-fit:cover;border:1px solid rgba(212,168,71,0.4);}
+.prev-wrap::after{
+  content:'✓';position:absolute;top:4px;right:4px;
+  background:var(--gold);color:var(--ink);
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.7rem;font-weight:bold;
+}
+
+/* ===== GENERATING ===== */
+#generating{align-items:center;justify-content:center;text-align:center;padding:2rem;}
+.spell-circle{
+  position:relative;width:200px;height:200px;margin:0 auto 2rem;
+}
+.spell-ring{
+  position:absolute;top:50%;left:50%;border-radius:50%;
+  border:2px solid transparent;
+  transform:translate(-50%,-50%);
+}
+.sr1{width:200px;height:200px;border-top-color:var(--gold);border-right-color:rgba(212,168,71,0.3);animation:spin 1s linear infinite;}
+.sr2{width:160px;height:160px;border-bottom-color:var(--purple2);border-left-color:rgba(176,106,255,0.3);animation:spin 0.7s linear infinite reverse;}
+.sr3{width:120px;height:120px;border-top-color:rgba(255,255,255,0.5);border-right-color:transparent;animation:spin 0.5s linear infinite;}
+.spell-core{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:70px;height:70px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,0.9),var(--gold),var(--purple));
+  box-shadow:0 0 40px var(--gold),0 0 80px var(--purple),0 0 120px rgba(212,168,71,0.3);
+  animation:spellPulse 0.6s ease-in-out infinite;
+  display:flex;align-items:center;justify-content:center;font-size:2rem;
+}
+@keyframes spellPulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1);}
+  50%{transform:translate(-50%,-50%) scale(1.15);}
+}
+.gen-title{
+  font-family:'Cinzel Decorative',cursive;
+  font-size:1.4rem;color:var(--gold2);
+  text-shadow:0 0 30px var(--gold);
+  margin-bottom:0.5rem;
+  animation:genTitlePulse 2s ease-in-out infinite;
+}
+@keyframes genTitlePulse{0%,100%{opacity:0.7;}50%{opacity:1;}}
+.gen-msg{
+  font-family:'EB Garamond',serif;font-style:italic;
+  color:rgba(212,168,71,0.6);font-size:1.05rem;
+  transition:opacity 0.5s;
+}
+.gen-sparks{
+  display:flex;justify-content:center;gap:0.5rem;margin-top:1.5rem;
+}
+.gen-spark{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--gold);
+  animation:sparkBounce 0.8s ease-in-out infinite;
+}
+.gen-spark:nth-child(2){animation-delay:0.15s;background:var(--purple2);}
+.gen-spark:nth-child(3){animation-delay:0.3s;background:var(--gold2);}
+.gen-spark:nth-child(4){animation-delay:0.45s;background:var(--purple);}
+.gen-spark:nth-child(5){animation-delay:0.6s;background:var(--gold);}
+@keyframes sparkBounce{
+  0%,100%{transform:translateY(0) scale(1);}
+  50%{transform:translateY(-15px) scale(1.3);}
+}
+
+/* ===== RESULT ===== */
+.result-inner{max-width:750px;margin:0 auto;width:100%;padding:2rem 1.5rem;}
+.chapter-banner{
+  text-align:center;padding:2rem;margin-bottom:2rem;
+  background:linear-gradient(135deg,rgba(212,168,71,0.05),rgba(123,45,232,0.05));
+  border:1px solid rgba(212,168,71,0.2);
+  position:relative;overflow:hidden;
+}
+.chapter-banner::before{
+  content:'';position:absolute;top:-50%;left:-50%;
+  width:200%;height:200%;
+  background:conic-gradient(transparent,rgba(212,168,71,0.05),transparent,rgba(123,45,232,0.05),transparent);
+  animation:spin 10s linear infinite;
+}
+.ch-num-badge{
+  font-family:'Cinzel',serif;font-size:0.7rem;
+  letter-spacing:0.3em;color:var(--gold);
+  text-transform:uppercase;margin-bottom:0.75rem;
+}
+.ch-title-main{
+  font-family:'Cinzel Decorative',cursive;
+  font-size:clamp(1.1rem,2.5vw,1.7rem);
+  color:var(--gold2);line-height:1.3;
+  text-shadow:0 0 20px rgba(212,168,71,0.4);
+}
+.ch-date-badge{
+  font-family:'EB Garamond',serif;font-style:italic;
+  color:rgba(212,168,71,0.5);font-size:0.9rem;margin-top:0.5rem;
+}
+
+.prophecy{
+  margin-bottom:1.5rem;
+  background:linear-gradient(135deg,rgba(123,45,232,0.15),rgba(40,10,80,0.4));
+  border:1px solid rgba(176,106,255,0.4);
+  padding:1.5rem;text-align:center;
+  position:relative;overflow:hidden;
+  box-shadow:0 0 30px rgba(123,45,232,0.2);
+}
+.prophecy::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,rgba(176,106,255,0.1),transparent);
+  animation:prophecyGlow 3s ease-in-out infinite;
+}
+@keyframes prophecyGlow{0%,100%{opacity:0.5;}50%{opacity:1;}}
+.prophecy-label{
+  font-family:'Cinzel',serif;font-size:0.65rem;
+  letter-spacing:0.3em;color:var(--purple2);
+  text-transform:uppercase;margin-bottom:0.75rem;
+}
+.prophecy-text{
+  font-family:'EB Garamond',serif;font-style:italic;
+  font-size:1.1rem;color:rgba(200,160,255,0.9);line-height:1.6;
+}
+
+/* PARCHMENT */
+.parchment{
+  position:relative;
+  background:linear-gradient(160deg,#f8edd5,#f0e0b8,#ede0b4,#f5e8c8);
+  color:var(--ink);padding:2.5rem;margin-bottom:1.5rem;
+  font-family:'EB Garamond',serif;font-size:1.05rem;line-height:1.9;
+  box-shadow:
+    0 4px 20px rgba(0,0,0,0.6),
+    inset 0 0 80px rgba(180,120,0,0.12),
+    0 0 0 1px rgba(180,120,0,0.3);
+  animation:parchmentReveal 1s ease forwards;
+}
+@keyframes parchmentReveal{
+  from{opacity:0;transform:translateY(20px) scale(0.98);}
+  to{opacity:1;transform:none;}
+}
+.parchment::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+  pointer-events:none;opacity:0.5;mix-blend-mode:multiply;
+}
+.parchment p{margin-bottom:0.9rem;position:relative;}
+.parchment p:first-child::first-letter{
+  font-family:'Cinzel Decorative',cursive;
+  font-size:4rem;font-weight:900;
+  float:left;line-height:0.75;
+  margin:0.1em 0.1em 0 0;
+  color:#3a1000;
+}
+.ink-line{
+  border:none;border-top:1px solid rgba(100,60,0,0.3);
+  margin:1.5rem 0;
+}
+
+.chars-section,.locs-section{margin-bottom:1.5rem;}
+.section-label{
+  font-family:'Cinzel',serif;font-size:0.75rem;
+  letter-spacing:0.25em;color:var(--gold);
+  text-transform:uppercase;margin-bottom:1rem;
+  display:flex;align-items:center;gap:0.75rem;
+}
+.section-label::before,.section-label::after{
+  content:'';flex:1;height:1px;background:rgba(212,168,71,0.3);
+}
+
+.chars-grid-sm{display:flex;flex-wrap:wrap;gap:0.75rem;}
+.char-chip{
+  background:rgba(212,168,71,0.06);
+  border:1px solid rgba(212,168,71,0.25);
+  padding:0.75rem 1rem;
+  transition:all 0.3s;flex:1;min-width:160px;
+  animation:chipReveal 0.5s ease both;
+}
+@keyframes chipReveal{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+.char-chip:hover{
+  border-color:var(--gold);
+  background:rgba(212,168,71,0.1);
+  box-shadow:0 0 15px rgba(212,168,71,0.2);
+}
+.cc-name{font-family:'Cinzel',serif;color:var(--gold2);font-size:0.9rem;margin-bottom:0.2rem;}
+.cc-role{font-size:0.8rem;color:rgba(212,168,71,0.6);font-style:italic;}
+.house-tag{
+  display:inline-block;font-family:'Cinzel',serif;
+  font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;
+  padding:0.15rem 0.5rem;margin-top:0.3rem;
+}
+.gryffindor{background:rgba(139,26,26,0.3);border:1px solid rgba(139,26,26,0.6);color:#f88;}
+.slytherin{background:rgba(26,92,42,0.3);border:1px solid rgba(26,92,42,0.6);color:#8f8;}
+.ravenclaw{background:rgba(26,48,96,0.4);border:1px solid rgba(48,96,170,0.6);color:#88f;}
+.hufflepuff{background:rgba(106,90,0,0.3);border:1px solid rgba(138,122,0,0.6);color:#ff8;}
+
+.loc-chip{
+  background:rgba(212,168,71,0.04);
+  border-left:3px solid var(--gold);
+  padding:0.6rem 0.9rem;margin-bottom:0.5rem;
+  transition:all 0.3s;
+}
+.loc-chip:hover{background:rgba(212,168,71,0.08);transform:translateX(4px);}
+.lc-name{font-family:'Cinzel',serif;color:var(--gold2);font-size:0.85rem;}
+.lc-desc{font-size:0.8rem;color:rgba(212,168,71,0.6);font-style:italic;margin-top:0.15rem;}
+
+.btn-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem;padding-bottom:2rem;}
+.btn-secondary{
+  background:transparent;border:1px solid rgba(212,168,71,0.5);
+  color:var(--gold);font-family:'Cinzel',serif;
+  font-size:0.75rem;letter-spacing:0.12em;
+  padding:0.75rem 1.5rem;cursor:none;
+  transition:all 0.3s;text-transform:uppercase;
+}
+.btn-secondary:hover{
+  border-color:var(--gold);background:rgba(212,168,71,0.1);
+  box-shadow:0 0 15px rgba(212,168,71,0.2);
+}
+
+/* ===== NOVEL ===== */
+.novel-inner,.chars-inner{max-width:800px;margin:0 auto;width:100%;padding:1.5rem;}
+.chapter-list{display:flex;flex-direction:column;gap:0.75rem;}
+.chapter-row{
+  display:flex;align-items:stretch;gap:0;
+  background:rgba(212,168,71,0.03);
+  border:1px solid rgba(212,168,71,0.15);
+  cursor:none;transition:all 0.3s;
+  overflow:hidden;
+}
+.chapter-row:hover{
+  border-color:rgba(212,168,71,0.4);
+  background:rgba(212,168,71,0.06);
+  transform:translateX(6px);
+  box-shadow:0 4px 20px rgba(0,0,0,0.4),-4px 0 0 var(--gold);
+}
+.cr-num{
+  font-family:'Cinzel Decorative',cursive;
+  font-size:1.6rem;color:rgba(212,168,71,0.15);
+  padding:1rem 1.25rem;
+  border-right:1px solid rgba(212,168,71,0.1);
+  display:flex;align-items:center;
+  min-width:70px;justify-content:center;
+}
+.cr-body{padding:1rem 1.25rem;flex:1;}
+.cr-title{font-family:'Cinzel',serif;color:var(--gold2);font-size:0.95rem;margin-bottom:0.3rem;}
+.cr-meta{font-size:0.75rem;color:rgba(212,168,71,0.5);font-family:'EB Garamond',serif;font-style:italic;margin-bottom:0.3rem;}
+.cr-excerpt{font-size:0.82rem;color:rgba(212,168,71,0.45);font-style:italic;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:500px;}
+
+.empty-state{
+  text-align:center;padding:4rem 2rem;
+  font-family:'EB Garamond',serif;font-style:italic;
+  color:rgba(212,168,71,0.4);font-size:1.15rem;
+}
+
+.reader-back{
+  background:transparent;border:none;
+  color:var(--gold);font-family:'Cinzel',serif;
+  font-size:0.75rem;letter-spacing:0.15em;
+  cursor:none;display:flex;align-items:center;gap:0.5rem;
+  text-transform:uppercase;padding:0;margin-bottom:1.5rem;
+  transition:color 0.2s;
+}
+.reader-back:hover{color:var(--gold2);}
+
+/* ===== CHARACTERS ===== */
+.chars-grid-full{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:1rem;margin-top:1rem;
+}
+.char-card-full{
+  background:rgba(212,168,71,0.04);
+  border:1px solid rgba(212,168,71,0.2);
+  padding:1.25rem;transition:all 0.3s;
+  position:relative;overflow:hidden;
+}
+.char-card-full::before{
+  content:'';position:absolute;top:-50%;left:-50%;
+  width:200%;height:200%;
+  background:radial-gradient(circle at center,rgba(212,168,71,0.08),transparent 60%);
+  opacity:0;transition:opacity 0.3s;
+}
+.char-card-full:hover::before{opacity:1;}
+.char-card-full:hover{
+  border-color:rgba(212,168,71,0.4);
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  transform:translateY(-2px);
+}
+.ccf-name{font-family:'Cinzel',serif;color:var(--gold2);font-size:1rem;margin-bottom:0.25rem;}
+.ccf-role{font-size:0.82rem;color:rgba(212,168,71,0.6);font-style:italic;margin-bottom:0.4rem;}
+.ccf-desc{font-size:0.82rem;color:rgba(212,168,71,0.5);line-height:1.6;}
+
+.locs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0.75rem;margin-top:1rem;}
+.loc-card{
+  background:rgba(212,168,71,0.03);
+  border-left:2px solid var(--gold);
+  padding:0.9rem 1rem;transition:all 0.3s;
+}
+.loc-card:hover{background:rgba(212,168,71,0.07);transform:translateX(3px);}
+.lkc-name{font-family:'Cinzel',serif;color:var(--gold2);font-size:0.9rem;}
+.lkc-desc{font-size:0.8rem;color:rgba(212,168,71,0.55);font-style:italic;margin-top:0.25rem;}
+
+/* ===== WARNINGS ===== */
+.warn{
+  background:rgba(192,57,43,0.15);border:1px solid rgba(192,57,43,0.4);
+  color:#f88;padding:0.75rem 1rem;font-size:0.85rem;
+  text-align:center;margin-bottom:1rem;
+  font-family:'Cinzel',serif;letter-spacing:0.05em;
+}
+
+/* ===== DIVIDER ===== */
+.magic-divider{
+  text-align:center;color:var(--gold);
+  font-size:1rem;letter-spacing:0.5em;
+  margin:1.5rem 0;opacity:0.5;
+}
+
+/* ===== FLOATING PARTICLES CSS ===== */
+.css-particle{
+  position:fixed;pointer-events:none;
+  font-size:1rem;z-index:3;
+  animation:cssFloat linear infinite;
+  opacity:0;
+}
+@keyframes cssFloat{
+  0%{transform:translateY(100vh) rotate(0deg) scale(0);opacity:0;}
+  5%{opacity:0.3;}
+  95%{opacity:0.2;}
+  100%{transform:translateY(-15vh) rotate(540deg) scale(0.5);opacity:0;}
+}
+
+#file-input{display:none;}
+</style>
+</head>
+<body>
+
+<!-- CANVAS LAYERS -->
+<canvas id="canvas-bg"></canvas>
+<canvas id="canvas-particles"></canvas>
+<canvas id="canvas-spells"></canvas>
+<div id="aurora"></div>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+
+<!-- HOGWARTS SILHOUETTE -->
+<svg id="castle" viewBox="0 0 1400 400" xmlns="http://www.w3.org/2000/svg" fill="rgba(200,160,80,1)">
+  <rect x="0" y="380" width="1400" height="20"/>
+  <!-- Main towers and walls -->
+  <rect x="50" y="200" width="80" height="180"/>
+  <rect x="60" y="160" width="60" height="50"/>
+  <polygon points="90,100 60,160 120,160"/>
+  <rect x="30" y="185" width="20" height="30"/>
+  <rect x="50" y="185" width="10" height="15"/>
+  <rect x="80" y="185" width="10" height="15"/>
+  <rect x="110" y="185" width="10" height="15"/>
+  
+  <rect x="130" y="250" width="120" height="130"/>
+  <rect x="140" y="200" width="100" height="60"/>
+  
+  <rect x="250" y="220" width="100" height="160"/>
+  <rect x="255" y="170" width="90" height="60"/>
+  <polygon points="300,100 255,170 345,170"/>
+  <rect x="240" y="205" width="15" height="25"/>
+  <rect x="265" y="205" width="10" height="20"/>
+  <rect x="320" y="205" width="10" height="20"/>
+  <rect x="340" y="205" width="10" height="25"/>
+  
+  <rect x="350" y="270" width="200" height="110"/>
+  <rect x="360" y="240" width="180" height="40"/>
+  <!-- Great Hall -->
+  <rect x="400" y="180" width="120" height="200"/>
+  <rect x="400" y="160" width="120" height="30"/>
+  <polygon points="460,120 400,165 520,165"/>
+  <rect x="410" y="200" width="30" height="50"/>
+  <rect x="480" y="200" width="30" height="50"/>
+  <rect x="445" y="210" width="30" height="40"/>
+  
+  <rect x="600" y="240" width="80" height="140"/>
+  <rect x="605" y="190" width="70" height="60"/>
+  <polygon points="640,130 605,190 675,190"/>
+  
+  <rect x="680" y="260" width="150" height="120"/>
+  <rect x="690" y="220" width="130" height="50"/>
+  
+  <rect x="830" y="230" width="90" height="150"/>
+  <rect x="835" y="180" width="80" height="60"/>
+  <polygon points="875,110 835,180 915,180"/>
+  <rect x="820" y="215" width="12" height="22"/>
+  <rect x="848" y="215" width="10" height="18"/>
+  <rect x="880" y="215" width="10" height="18"/>
+  <rect x="908" y="215" width="12" height="22"/>
+  
+  <rect x="920" y="270" width="120" height="110"/>
+  <rect x="930" y="240" width="100" height="40"/>
+  
+  <rect x="1040" y="220" width="100" height="160"/>
+  <rect x="1045" y="170" width="90" height="60"/>
+  <polygon points="1090,100 1045,170 1135,170"/>
+  <rect x="1030" y="205" width="15" height="25"/>
+  <rect x="1060" y="205" width="10" height="20"/>
+  <rect x="1110" y="205" width="10" height="20"/>
+  <rect x="1130" y="205" width="12" height="25"/>
+  
+  <rect x="1140" y="250" width="120" height="130"/>
+  <rect x="1150" y="210" width="100" height="50"/>
+  
+  <rect x="1260" y="200" width="80" height="180"/>
+  <rect x="1265" y="155" width="70" height="55"/>
+  <polygon points="1300,95 1265,155 1335,155"/>
+  <rect x="1255" y="185" width="12" height="22"/>
+  <rect x="1280" y="185" width="10" height="18"/>
+  <rect x="1310" y="185" width="10" height="18"/>
+  <rect x="1330" y="185" width="12" height="22"/>
+  
+  <!-- Connecting walls -->
+  <rect x="0" y="340" width="1400" height="40"/>
+  <rect x="0" y="320" width="50" height="60"/>
+  <rect x="1350" y="320" width="50" height="60"/>
+  
+  <!-- Windows glow -->
+</svg>
+
+<!-- FLOATING PARTICLES -->
+<div id="css-particles"></div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="home">
+    <div class="home-inner">
+      <div class="magic-circle">
+        <div class="mc-ring"></div>
+        <div class="mc-ring"></div>
+        <div class="mc-ring"></div>
+        <div class="mc-core">⚡</div>
+        <div class="runes" id="runes-container"></div>
+      </div>
+      <h1 class="hero-title">The Living<br>Eighth Book</h1>
+      <p class="hero-sub">⬥ Your Life as a Harry Potter Novel ⬥</p>
+      <p class="hero-desc">Upload five photographs from your day.<br>Watch ancient magic transform your life into<br><em>the next chapter of your wizard's saga.</em></p>
+      <button class="btn-magic" onclick="goTo('upload-screen')">✦ Begin Your Legend ✦</button>
+      <div class="stats-row" id="home-stats" style="display:none">
+        <div class="stat"><div class="stat-n" id="s-chapters">0</div><div class="stat-l">Chapters</div></div>
+        <div class="stat"><div class="stat-n" id="s-chars">0</div><div class="stat-l">Characters</div></div>
+        <div class="stat"><div class="stat-n" id="s-locs">0</div><div class="stat-l">Locations</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="screen" id="upload-screen">
+    <div class="nav">
+      <span class="nav-logo">⚡ The Living Eighth Book</span>
+      <button class="nav-btn active" onclick="goTo('upload-screen')">Write</button>
+      <button class="nav-btn" onclick="goTo('novel-screen')">The Novel</button>
+      <button class="nav-btn" onclick="goTo('chars-screen')">Characters</button>
+    </div>
+    <div class="upload-inner">
+      <div class="screen-title">Today's Chapter</div>
+      <p class="screen-sub">Upload up to 5 photos — the enchanted quill watches everything</p>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave()">
+        <div class="drop-icon">📸</div>
+        <div class="drop-text">Click or drag your photos here<br><span>Choose up to 5 magical moments</span></div>
+      </div>
+      <input type="file" id="file-input" multiple accept="image/*" onchange="handleFiles(event)">
+      <div class="preview-grid" id="preview-grid"></div>
+      <div id="warn-box" class="warn" style="display:none">⚠ The ancient magic stumbled. Please try again.</div>
+      <div style="text-align:center">
+        <button class="btn-magic" id="gen-btn" onclick="generate()" disabled>✦ Cast the Spell ✦</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATING -->
+  <div class="screen" id="gen-screen">
+    <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem">
+      <div class="spell-circle">
+        <div class="spell-ring sr1"></div>
+        <div class="spell-ring sr2"></div>
+        <div class="spell-ring sr3"></div>
+        <div class="spell-core">✨</div>
+      </div>
+      <div class="gen-title">Weaving Your Magic...</div>
+      <div class="gen-msg" id="gen-msg">The enchanted quill is awakening...</div>
+      <div class="gen-sparks">
+        <div class="gen-spark"></div><div class="gen-spark"></div>
+        <div class="gen-spark"></div><div class="gen-spark"></div>
+        <div class="gen-spark"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen" id="result-screen">
+    <div class="nav">
+      <span class="nav-logo">⚡ The Living Eighth Book</span>
+      <button class="nav-btn" onclick="goTo('upload-screen')">Write</button>
+      <button class="nav-btn" onclick="goTo('novel-screen')">The Novel</button>
+      <button class="nav-btn" onclick="goTo('chars-screen')">Characters</button>
+    </div>
+    <div class="result-inner" id="result-inner"></div>
+  </div>
+
+  <!-- NOVEL -->
+  <div class="screen" id="novel-screen">
+    <div class="nav">
+      <span class="nav-logo">⚡ The Living Eighth Book</span>
+      <button class="nav-btn" onclick="goTo('upload-screen')">Write</button>
+      <button class="nav-btn active" onclick="goTo('novel-screen')">The Novel</button>
+      <button class="nav-btn" onclick="goTo('chars-screen')">Characters</button>
+    </div>
+    <div class="novel-inner" id="novel-inner"></div>
+  </div>
+
+  <!-- CHARACTERS -->
+  <div class="screen" id="chars-screen">
+    <div class="nav">
+      <span class="nav-logo">⚡ The Living Eighth Book</span>
+      <button class="nav-btn" onclick="goTo('upload-screen')">Write</button>
+      <button class="nav-btn" onclick="goTo('novel-screen')">The Novel</button>
+      <button class="nav-btn active" onclick="goTo('chars-screen')">Characters</button>
+    </div>
+    <div class="chars-inner" id="chars-inner"></div>
+  </div>
+
+</div>
+
+<script>
+// ===== CURSOR =====
+const cur=document.getElementById('cursor');
+const trails=[];
+const MAX_TRAILS=12;
+for(let i=0;i<MAX_TRAILS;i++){
+  const t=document.createElement('div');
+  t.style.cssText=`position:fixed;pointer-events:none;z-index:9997;border-radius:50%;transform:translate(-50%,-50%);transition:all ${0.05*i+0.05}s ease;`;
+  document.body.appendChild(t);
+  trails.push({el:t,x:0,y:0});
+}
+let mx=0,my=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+  spawnSpellTrail(mx,my);
+});
+setInterval(()=>{
+  trails.forEach((t,i)=>{
+    const prev=i===0?{x:mx,y:my}:trails[i-1];
+    t.x+=(prev.x-t.x)*0.4;
+    t.y+=(prev.y-t.y)*0.4;
+    const s=8-i*0.5;
+    const a=0.4-i*0.03;
+    t.el.style.left=t.x+'px';t.el.style.top=t.y+'px';
+    t.el.style.width=s+'px';t.el.style.height=s+'px';
+    t.el.style.background=i%2===0?`rgba(212,168,71,${a})`:`rgba(176,106,255,${a})`;
+    t.el.style.boxShadow=`0 0 ${s*2}px rgba(212,168,71,${a})`;
+  });
+},16);
+
+// ===== CANVAS BG: STARS & SHOOTING STARS =====
+(function(){
+  const c=document.getElementById('canvas-bg');
+  const ctx=c.getContext('2d');
+  let W,H,stars=[],shooters=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;buildStars();}
+  function buildStars(){
+    stars=[];
+    for(let i=0;i<200;i++){
+      stars.push({
+        x:Math.random()*W,y:Math.random()*H,
+        r:Math.random()*1.5+0.2,
+        a:Math.random(),speed:Math.random()*0.008+0.002,
+        color:Math.random()>0.7?'rgba(176,106,255,':'rgba(212,168,71,'
+      });
+    }
+  }
+  function addShooter(){
+    if(shooters.length<3&&Math.random()<0.01){
+      shooters.push({x:Math.random()*W,y:0,vx:(Math.random()-0.5)*8,vy:Math.random()*6+3,life:1,trail:[]});
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s=>{
+      s.a+=s.speed;
+      const alpha=0.15+0.6*Math.abs(Math.sin(s.a));
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=s.color+alpha+')';ctx.fill();
+    });
+    addShooter();
+    shooters=shooters.filter(sh=>{
+      sh.trail.push({x:sh.x,y:sh.y});
+      if(sh.trail.length>20)sh.trail.shift();
+      sh.x+=sh.vx;sh.y+=sh.vy;sh.life-=0.02;
+      sh.trail.forEach((p,i)=>{
+        const a=(i/sh.trail.length)*sh.life*0.8;
+        ctx.beginPath();ctx.arc(p.x,p.y,1.5-i*0.05,0,Math.PI*2);
+        ctx.fillStyle=`rgba(212,168,71,${a})`;ctx.fill();
+      });
+      return sh.life>0&&sh.y<H;
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);
+  resize();draw();
+})();
+
+// ===== CANVAS PARTICLES: FLOATING ORBS =====
+(function(){
+  const c=document.getElementById('canvas-particles');
+  const ctx=c.getContext('2d');
+  let W,H,orbs=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;buildOrbs();}
+  function buildOrbs(){
+    orbs=[];
+    const colors=['rgba(212,168,71,','rgba(176,106,255,','rgba(255,200,100,','rgba(100,200,255,'];
+    for(let i=0;i<60;i++){
+      orbs.push({
+        x:Math.random()*W,y:Math.random()*H,
+        r:Math.random()*3+1,
+        vx:(Math.random()-0.5)*0.4,vy:(Math.random()-0.5)*0.4,
+        a:Math.random()*Math.PI*2,
+        speed:Math.random()*0.02+0.005,
+        color:colors[Math.floor(Math.random()*colors.length)],
+        alpha:Math.random()*0.4+0.1,
+        pulse:Math.random()*0.03+0.01
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    orbs.forEach(o=>{
+      o.a+=o.pulse;
+      const alpha=o.alpha*(0.5+0.5*Math.sin(o.a));
+      o.x+=o.vx;o.y+=o.vy;
+      if(o.x<0||o.x>W)o.vx*=-1;
+      if(o.y<0||o.y>H)o.vy*=-1;
+      const grad=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r*4);
+      grad.addColorStop(0,o.color+alpha+')');
+      grad.addColorStop(1,o.color+'0)');
+      ctx.beginPath();ctx.arc(o.x,o.y,o.r*4,0,Math.PI*2);
+      ctx.fillStyle=grad;ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);
+  resize();draw();
+})();
+
+// ===== CANVAS SPELLS: MOUSE TRAIL =====
+const spellCanvas=document.getElementById('canvas-spells');
+const spellCtx=spellCanvas.getContext('2d');
+let spellW,spellH;
+function resizeSpell(){spellW=spellCanvas.width=window.innerWidth;spellH=spellCanvas.height=window.innerHeight;}
+window.addEventListener('resize',resizeSpell);resizeSpell();
+const spellPoints=[];
+function spawnSpellTrail(x,y){
+  spellPoints.push({x,y,life:1,r:Math.random()*4+2,
+    color:Math.random()>0.5?'rgba(212,168,71,':'rgba(176,106,255,'});
+}
+function drawSpells(){
+  spellCtx.clearRect(0,0,spellW,spellH);
+  for(let i=spellPoints.length-1;i>=0;i--){
+    const p=spellPoints[i];
+    p.life-=0.04;
+    if(p.life<=0){spellPoints.splice(i,1);continue;}
+    const grad=spellCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*p.life);
+    grad.addColorStop(0,p.color+p.life*0.8+')');
+    grad.addColorStop(1,p.color+'0)');
+    spellCtx.beginPath();spellCtx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    spellCtx.fillStyle=grad;spellCtx.fill();
+  }
+  requestAnimationFrame(drawSpells);
+}
+drawSpells();
+
+// ===== CSS FLOATING PARTICLES =====
+const EMOJIS=['🦉','📜','⚡','🔮','🪄','⭐','✨','💫','🌙','📖','🕯️','🦇','🌿','💎','🔯'];
+const cpContainer=document.getElementById('css-particles');
+function spawnCSSParticle(){
+  const el=document.createElement('div');
+  el.className='css-particle';
+  el.textContent=EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  el.style.left=(Math.random()*100)+'vw';
+  el.style.animationDuration=(Math.random()*20+15)+'s';
+  el.style.animationDelay=(Math.random()*5)+'s';
+  el.style.fontSize=(Math.random()*0.8+0.6)+'rem';
+  cpContainer.appendChild(el);
+  setTimeout(()=>el.remove(),(parseFloat(el.style.animationDuration)+parseFloat(el.style.animationDelay))*1000+1000);
+}
+setInterval(spawnCSSParticle,800);
+
+// ===== RUNES =====
+const RUNES=['ᚠ','ᚢ','ᚦ','ᚨ','ᚱ','ᚲ','ᚷ','ᚹ','ᚺ','ᚾ','ᛁ','ᛃ','ᛇ','ᛈ','ᛉ','ᛊ','ᛏ','ᛒ','ᛖ','ᛗ','ᛚ','ᛜ','ᛞ','ᛟ'];
+const rc=document.getElementById('runes-container');
+for(let i=0;i<8;i++){
+  const rune=document.createElement('div');
+  rune.className='rune';
+  rune.textContent=RUNES[Math.floor(Math.random()*RUNES.length)];
+  const angle=(i/8)*360;
+  const rad=70;
+  rune.style.left=(50+rad*Math.cos(angle*Math.PI/180)/1.6)+'%';
+  rune.style.top=(50+rad*Math.sin(angle*Math.PI/180)/1.6)+'%';
+  rune.style.transform='translate(-50%,-50%)';
+  rune.style.animationDelay=(i*0.4)+'s';
+  rc.appendChild(rune);
+}
+
+// ===== STATE =====
+let chapters=[],characters=[],locations=[],images=[],readingId=null;
+
+// ===== STORAGE =====
+async function load(){
+  try{
+    const [c,p,l]=await Promise.all([
+      window.storage?.get('hp8v2-chapters').catch(()=>null),
+      window.storage?.get('hp8v2-chars').catch(()=>null),
+      window.storage?.get('hp8v2-locs').catch(()=>null)
+    ]);
+    if(c)chapters=JSON.parse(c.value);
+    if(p)characters=JSON.parse(p.value);
+    if(l)locations=JSON.parse(l.value);
+    updateStats();
+  }catch(e){}
+}
+async function save(){
+  try{
+    await Promise.all([
+      window.storage?.set('hp8v2-chapters',JSON.stringify(chapters)),
+      window.storage?.set('hp8v2-chars',JSON.stringify(characters)),
+      window.storage?.set('hp8v2-locs',JSON.stringify(locations))
+    ]);
+  }catch(e){}
+}
+
+// ===== NAVIGATION =====
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='novel-screen')renderNovel();
+  if(id==='chars-screen')renderChars();
+}
+
+function updateStats(){
+  if(chapters.length>0){
+    document.getElementById('home-stats').style.display='flex';
+    document.getElementById('s-chapters').textContent=chapters.length;
+    document.getElementById('s-chars').textContent=characters.length;
+    document.getElementById('s-locs').textContent=locations.length;
+  }
+}
+
+// ===== FILE HANDLING =====
+function handleDragOver(e){e.preventDefault();document.getElementById('drop-zone').classList.add('drag-over');}
+function handleDragLeave(){document.getElementById('drop-zone').classList.remove('drag-over');}
+function handleDrop(e){
+  e.preventDefault();document.getElementById('drop-zone').classList.remove('drag-over');
+  const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/')).slice(0,5);
+  processFiles(files);
+}
+function handleFiles(e){processFiles(Array.from(e.target.files).slice(0,5));}
+
+function processFiles(files){
+  images=[];
+  document.getElementById('preview-grid').innerHTML='';
+  document.getElementById('warn-box').style.display='none';
+  const reads=files.map(f=>new Promise(res=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      const b64=ev.target.result.split(',')[1];
+      images.push({base64:b64,mediaType:f.type});
+      const wrap=document.createElement('div');wrap.className='prev-wrap';
+      const img=document.createElement('img');img.src=ev.target.result;
+      wrap.appendChild(img);
+      document.getElementById('preview-grid').appendChild(wrap);
+      res();
+    };
+    r.readAsDataURL(f);
+  }));
+  Promise.all(reads).then(()=>{
+    document.getElementById('gen-btn').disabled=images.length===0;
+  });
+}
+
+// ===== GENERATE =====
+const GEN_MSGS=[
+  "The enchanted quill is awakening...",
+  "Consulting the Sorting Hat's ancient wisdom...",
+  "Reading the magical signatures in your photos...",
+  "The Pensieve is extracting your memories...",
+  "Albus Dumbledore watches through his half-moon spectacles...",
+  "The portraits on the walls are whispering your story...",
+  "Ink from the Philosopher's Stone is flowing...",
+  "Your destiny is being woven into the tapestry..."
+];
+let genInterval;
+
+async function generate(){
+  if(images.length===0)return;
+  document.getElementById('warn-box').style.display='none';
+  goTo('gen-screen');
+  let mi=0;
+  document.getElementById('gen-msg').textContent=GEN_MSGS[0];
+  genInterval=setInterval(()=>{
+    mi=(mi+1)%GEN_MSGS.length;
+    const el=document.getElementById('gen-msg');
+    el.style.opacity='0';
+    setTimeout(()=>{el.textContent=GEN_MSGS[mi];el.style.opacity='1';},300);
+  },2800);
+
+  try{
+    const chNum=chapters.length+1;
+    const ctx=chapters.length>0
+      ?`STORY CONTINUITY — Chapter ${chNum} of an ongoing saga:\nPrevious chapter: "${chapters[chapters.length-1].title}"\nEstablished characters: ${characters.map(c=>c.name+'('+c.role+')').join(', ')||'none yet'}\nKnown wizarding locations: ${locations.map(l=>l.name).join(', ')||'none yet'}\nMaintain perfect narrative continuity. Reference past events.`
+      :'CHAPTER ONE — Begin the saga. The protagonist discovers they are a wizard/witch. Make it dramatic and unforgettable.';
+
+    const msgContent=[
+      ...images.map(img=>({
+        type:"image",
+        source:{type:"base64",media_type:img.mediaType,data:img.base64}
+      })),
+      {
+        type:"text",
+        text:`You are J.K. Rowling writing Chapter ${chNum} of a completely personalized Harry Potter novel. The protagonist is the real person who took these photos — they ARE the main character of this story.
+
+Analyze ALL ${images.length} uploaded photo(s) with extreme detail: objects, colors, lighting, mood, people, environments, textures, emotions — EVERYTHING gets transformed into the wizarding world.
+
+${ctx}
+
+MANDATORY TRANSFORMATIONS:
+- Every object → magical artifact/potion ingredient with a wizarding name
+- Every location → wizarding place with centuries of magical history
+- Every person photographed → a unique HP-style character with house, wand wood & core, specialty
+- Stressful things → Dark wizard machinations or Ministry interference
+- Happy things → magical triumphs or new magical discoveries
+- Write in J.K. Rowling's EXACT voice: warm, witty, richly detailed, with perfect pacing
+
+Return ONLY raw JSON (no markdown, no backticks):
+{
+  "title": "Chapter ${chNum}: [Evocative, mysterious HP chapter title]",
+  "text": "[550-700 word chapter. Open mid-scene with drama. Include dialogue. Rich sensory detail. End with a hook. Pure JK Rowling voice.]",
+  "newCharacters": [{"name":"[Magical name]","role":"[HP archetype]","house":"[House]","wand":"[wood + core]","description":"[2 vivid sentences]"}],
+  "location": {"name":"[Magical location name]","description":"[One atmospheric sentence]"},
+  "prophecy": "${chNum%3===0?'[One-line cryptic prophecy about the protagonist destiny]':''}",
+  "chapterMood": "[One word: triumphant/mysterious/dark/whimsical/tense/magical]"
+}`
+      }
+    ];
+
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "anthropic-dangerous-direct-browser-access":"true"
+      },
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1500,
+        messages:[{role:"user",content:msgContent}]
+      })
+    });
+
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+
+    const raw=data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const clean=raw.replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(clean);
+
+    const chapter={...parsed,id:Date.now(),chapterNum:chNum,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})};
+    chapters.push(chapter);
+    (parsed.newCharacters||[]).forEach(nc=>{if(!characters.find(c=>c.name===nc.name))characters.push(nc);});
+    if(parsed.location&&!locations.find(l=>l.name===parsed.location.name))locations.push(parsed.location);
+
+    await save();
+    clearInterval(genInterval);
+    renderResult(chapter);
+    goTo('result-screen');
+    updateStats();
+
+  }catch(err){
+    clearInterval(genInterval);
+    console.error(err);
+    document.getElementById('warn-box').style.display='block';
+    images=[];
+    document.getElementById('preview-grid').innerHTML='';
+    document.getElementById('gen-btn').disabled=true;
+    document.getElementById('file-input').value='';
+    goTo('upload-screen');
+  }
+}
+
+// ===== RENDER RESULT =====
+function houseClass(h){
+  if(!h)return '';
+  const l=h.toLowerCase();
+  if(l.includes('gryff'))return 'gryffindor';
+  if(l.includes('slyth'))return 'slytherin';
+  if(l.includes('raven'))return 'ravenclaw';
+  return 'hufflepuff';
+}
+
+function renderResult(ch){
+  const chars=(ch.newCharacters||[]);
+  const paragraphs=(ch.text||'').split(/\n+/).filter(p=>p.trim());
+  document.getElementById('result-inner').innerHTML=`
+    <div class="chapter-banner">
+      <div class="ch-num-badge">⬥ ${ch.date} ⬥</div>
+      <div class="ch-title-main">${ch.title||'A New Chapter'}</div>
+      <div class="ch-date-badge">${ch.chapterMood?'Mood: '+ch.chapterMood:''}</div>
+    </div>
+    ${ch.prophecy?`
+    <div class="prophecy">
+      <div class="prophecy-label">✦ The Ancient Prophecy ✦</div>
+      <div class="prophecy-text">"${ch.prophecy}"</div>
+    </div>`:''}
+    <div class="parchment">
+      ${paragraphs.map((p,i)=>`<p${i===0?' class="drop-cap"':''}>${p}</p>`).join('<hr class="ink-line">')}
+    </div>
+    ${chars.length>0?`
+    <div class="chars-section">
+      <div class="section-label">Characters Revealed</div>
+      <div class="chars-grid-sm">
+        ${chars.map((c,i)=>`
+          <div class="char-chip" style="animation-delay:${i*0.1}s">
+            <div class="cc-name">${c.name}</div>
+            <div class="cc-role">${c.role||''} ${c.wand?'· '+c.wand:''}</div>
+            ${c.house?`<span class="house-tag ${houseClass(c.house)}">${c.house}</span>`:''}
+          </div>`).join('')}
+      </div>
+    </div>`:''}
+    ${ch.location?`
+    <div class="locs-section">
+      <div class="section-label">Location Unveiled</div>
+      <div class="loc-chip">
+        <div class="lc-name">📍 ${ch.location.name}</div>
+        <div class="lc-desc">${ch.location.description||''}</div>
+      </div>
+    </div>`:''}
+    <div class="magic-divider">✦ ⬥ ✦ ⬥ ✦</div>
+    <div class="btn-row">
+      <button class="btn-magic" onclick="nextChapter()">✦ Write Next Chapter ✦</button>
+      <button class="btn-secondary" onclick="goTo('novel-screen')">Read The Novel</button>
+    </div>
+  `;
+}
+
+function nextChapter(){
+  images=[];
+  document.getElementById('preview-grid').innerHTML='';
+  document.getElementById('file-input').value='';
+  document.getElementById('gen-btn').disabled=true;
+  goTo('upload-screen');
+}
+
+// ===== RENDER NOVEL =====
+function renderNovel(){
+  const el=document.getElementById('novel-inner');
+  if(readingId){
+    const ch=chapters.find(c=>c.id===readingId);
+    if(ch){el.innerHTML=buildReader(ch);return;}
+    readingId=null;
+  }
+  if(chapters.length===0){
+    el.innerHTML=`<div class="screen-title" style="margin-top:2rem">The Novel</div><div class="empty-state">Your story has not yet begun.<br><br>Upload your first photos to write Chapter One.</div>`;
+    return;
+  }
+  el.innerHTML=`
+    <div class="screen-title" style="margin:1rem 0 0.5rem">The Novel</div>
+    <p class="screen-sub">${chapters.length} chapter${chapters.length!==1?'s':''} — your story grows with every day</p>
+    <div class="chapter-list">
+      ${chapters.map(ch=>`
+        <div class="chapter-row" onclick="readChapter(${ch.id})">
+          <div class="cr-num">${String(ch.chapterNum).padStart(2,'0')}</div>
+          <div class="cr-body">
+            <div class="cr-title">${ch.title||'Untitled'}</div>
+            <div class="cr-meta">${ch.date}${ch.chapterMood?' · '+ch.chapterMood:''}</div>
+            <div class="cr-excerpt">${(ch.text||'').substring(0,120)}...</div>
+          </div>
+        </div>`).join('')}
+    </div>
+    <div style="height:2rem"></div>
+  `;
+}
+
+function readChapter(id){readingId=id;renderNovel();}
+
+function buildReader(ch){
+  const paragraphs=(ch.text||'').split(/\n+/).filter(p=>p.trim());
+  return `
+    <button class="reader-back" onclick="readingId=null;renderNovel()">← All Chapters</button>
+    <div class="chapter-banner">
+      <div class="ch-num-badge">⬥ ${ch.date} ⬥</div>
+      <div class="ch-title-main">${ch.title}</div>
+    </div>
+    ${ch.prophecy?`<div class="prophecy"><div class="prophecy-label">✦ Prophecy ✦</div><div class="prophecy-text">"${ch.prophecy}"</div></div>`:''}
+    <div class="parchment">${paragraphs.map((p,i)=>`<p${i===0?' class="drop-cap"':''}>${p}</p>`).join('')}</div>
+    <div style="height:2rem"></div>
+  `;
+}
+
+// ===== RENDER CHARACTERS =====
+function renderChars(){
+  const el=document.getElementById('chars-inner');
+  el.innerHTML=`
+    <div class="screen-title" style="margin:1rem 0 0.5rem">The Cast & World</div>
+    <p class="screen-sub">Every soul and place your magic has touched</p>
+    ${characters.length===0?`<div class="empty-state">No characters have entered the story yet.</div>`:`
+      <div class="section-label">Wizarding Characters</div>
+      <div class="chars-grid-full">
+        ${characters.map(c=>`
+          <div class="char-card-full">
+            <div class="ccf-name">${c.name}</div>
+            ${c.house?`<span class="house-tag ${houseClass(c.house)}">${c.house}</span>`:''}
+            <div class="ccf-role">${c.role||''}${c.wand?' · '+c.wand:''}</div>
+            <div class="ccf-desc">${c.description||''}</div>
+          </div>`).join('')}
+      </div>`}
+    ${locations.length>0?`
+      <div class="section-label" style="margin-top:2rem">Magical Locations</div>
+      <div class="locs-grid">
+        ${locations.map(l=>`
+          <div class="loc-card">
+            <div class="lkc-name">📍 ${l.name}</div>
+            <div class="lkc-desc">${l.description||''}</div>
+          </div>`).join('')}
+      </div>`:''}
+    <div style="height:2rem"></div>
+  `;
+}
+
+// ===== INIT =====
+load();
+</script>
+</body>
+</html>
